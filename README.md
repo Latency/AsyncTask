@@ -17,9 +17,15 @@ Asynchronous Task Extension Library
 | LICENSE: | [![license-badge](https://img.shields.io/github/license/Latency/AsyncTask?logo=GitHub&style=plastic&logoColor=black&label=License&color=yellowgreen)](https://github.com/Latency/AsyncTask/blob/master/MIT-LICENSE.txt) |
 | VERSION: | 3.2.3 |
  
-## Source dependencies
+## Logging
 
-Source builds reference the shared `HSMS.Logging` project at `..\AetherGEM\HSMS\Source\Core Libraries\Logging` relative to this repository. Check out AetherGEM alongside AsyncTask and initialize its HSMS and Logging submodules. The local `src\Logging` copy is not referenced by the project or solution.
+AsyncTask does not depend on the HSMS Logging project. On .NET 11, configure the host's `Microsoft.Extensions.Logging.ILogger` when creating a `DefaultLogger`:
+
+```csharp
+var logger = new AsyncTask.DefaultLogger(SynchronizationContext.Current) { Logger = hostLogger };
+```
+
+Use `AsyncTask.Interfaces.ILogger` as the logging contract; the concrete `DefaultLogger` accepts its backend through the init-only `Logger` property. On .NET 11, using a logger without configuring it throws an `InvalidOperationException`. The existing constructor accepting an `ILogger` remains available; older target frameworks retain their no-op default. The Console sample references HSMS Logging to keep its file and console output.
 
 ## Screenshots
 

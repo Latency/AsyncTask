@@ -9,8 +9,8 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
+using AsyncTask;
 using AsyncTask.Interfaces;
-using AsyncTask.Logging;
 using AsyncTask.Models;
 using Microsoft.Extensions.Logging;
 using ILogger = AsyncTask.Interfaces.ILogger;
@@ -105,7 +105,7 @@ public partial class MainWindow : Window
 
     private void Form1_Load(object sender, EventArgs e)
     {
-        _logger = new DefaultLogger(SynchronizationContext.Current);
+        _logger = new DefaultLogger(SynchronizationContext.Current) { Logger = Logging.Program.Logger };
         _logger.Add(LogLevel.Trace,       arg => Color(arg, new(Colors.Green)));
         _logger.Add(LogLevel.Debug,       arg => Color(arg, new(Colors.DarkOrange)));
         _logger.Add(LogLevel.Information, arg => Color(arg, new(Colors.DodgerBlue)));

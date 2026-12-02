@@ -18,6 +18,7 @@
 	<ItemGroup>
 		<PackageReference Include="Extended.Wpf.Toolkit" Version="4.6.1" />
 		<ProjectReference Include="..\src\AsyncTask.csproj" />
+		<ProjectReference Include="..\..\AetherGEM\HSMS\Source\Core Libraries\Logging\Logging.csproj" />
 	</ItemGroup>
 
 </Project>

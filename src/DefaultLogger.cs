@@ -13,7 +13,7 @@ namespace AsyncTask;
 
 public sealed class DefaultLogger : Interfaces.ILogger
 {
-    private readonly Microsoft.Extensions.Logging.ILogger _logger;
+    private Microsoft.Extensions.Logging.ILogger? _logger;
     private bool _isEnabled = true;
 
     private event Action<IMessageEventArgs>? CriticalHandler;
@@ -29,9 +29,7 @@ public sealed class DefaultLogger : Interfaces.ILogger
         SynchronizationContext.SetSynchronizationContext(synchronizationContext);
         SynchronizationContext = synchronizationContext;
 
-#if NET11_0_OR_GREATER
-        _logger = Logging.Program.Logger;
-#else
+#if !NET11_0_OR_GREATER
         _logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 #endif
     }
@@ -42,17 +40,23 @@ public sealed class DefaultLogger : Interfaces.ILogger
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
+    public Microsoft.Extensions.Logging.ILogger Logger
+    {
+        get => _logger ?? throw new InvalidOperationException("Configure DefaultLogger.Logger with the host's logger before use.");
+        init => _logger = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     public SynchronizationContext? SynchronizationContext { get; }
 
     public void Enable() => _isEnabled = true;
     public void Disable() => _isEnabled = false;
 
-    public void Trace(string msg) { if (!_isEnabled) return; _logger.Log(LogLevel.Trace, default, msg, null, (state, _) => state); TraceHandler?.Invoke(CreateMessage(msg)); }
-    public void Debug(string msg) { if (!_isEnabled) return; _logger.Log(LogLevel.Debug, default, msg, null, (state, _) => state); DebugHandler?.Invoke(CreateMessage(msg)); }
-    public void Information(string msg) { if (!_isEnabled) return; _logger.Log(LogLevel.Information, default, msg, null, (state, _) => state); InformationHandler?.Invoke(CreateMessage(msg)); }
-    public void Warning(string msg) { if (!_isEnabled) return; _logger.Log(LogLevel.Warning, default, msg, null, (state, _) => state); WarningHandler?.Invoke(CreateMessage(msg)); }
-    public void Error(string msg, Exception? ex = null) { if (!_isEnabled) return; _logger.Log(LogLevel.Error, default, msg, ex, (state, _) => state); ErrorHandler?.Invoke(CreateMessage(msg, ex)); }
-    public void Critical(string msg) { if (!_isEnabled) return; _logger.Log(LogLevel.Critical, default, msg, null, (state, _) => state); CriticalHandler?.Invoke(CreateMessage(msg)); }
+    public void Trace(string msg) { if (!_isEnabled) return; Logger.Log(LogLevel.Trace, default, msg, null, (state, _) => state); TraceHandler?.Invoke(CreateMessage(msg)); }
+    public void Debug(string msg) { if (!_isEnabled) return; Logger.Log(LogLevel.Debug, default, msg, null, (state, _) => state); DebugHandler?.Invoke(CreateMessage(msg)); }
+    public void Information(string msg) { if (!_isEnabled) return; Logger.Log(LogLevel.Information, default, msg, null, (state, _) => state); InformationHandler?.Invoke(CreateMessage(msg)); }
+    public void Warning(string msg) { if (!_isEnabled) return; Logger.Log(LogLevel.Warning, default, msg, null, (state, _) => state); WarningHandler?.Invoke(CreateMessage(msg)); }
+    public void Error(string msg, Exception? ex = null) { if (!_isEnabled) return; Logger.Log(LogLevel.Error, default, msg, ex, (state, _) => state); ErrorHandler?.Invoke(CreateMessage(msg, ex)); }
+    public void Critical(string msg) { if (!_isEnabled) return; Logger.Log(LogLevel.Critical, default, msg, null, (state, _) => state); CriticalHandler?.Invoke(CreateMessage(msg)); }
     public void None(string msg) { if (!_isEnabled) return; NoneHandler?.Invoke(CreateMessage(msg)); }
 
     public void Add(LogLevel enm, Action<IMessageEventArgs> del)
@@ -85,10 +89,14 @@ public sealed class DefaultLogger : Interfaces.ILogger
         }
     }
 
-    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => _logger.BeginScope(state);
-    public bool IsEnabled(LogLevel logLevel) => _isEnabled && _logger.IsEnabled(logLevel);
+#if NET461
+    public IDisposable BeginScope<TState>(TState state) => Logger.BeginScope(state);
+#else
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => Logger.BeginScope(state);
+#endif
+    public bool IsEnabled(LogLevel logLevel) => _isEnabled && Logger.IsEnabled(logLevel);
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        => _logger.Log(logLevel, eventId, state, exception, formatter);
+        => Logger.Log(logLevel, eventId, state, exception, formatter);
 
     public void Dispose() => GC.SuppressFinalize(this);
 
